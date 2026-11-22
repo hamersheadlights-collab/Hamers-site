@@ -46,7 +46,6 @@ export function isBookableDay(ymd) {
   const [y, m, d] = ymd.split("-").map(Number);
   const t = new Date(Date.UTC(y, m - 1, d));
   if (t.toISOString().slice(0, 10) !== ymd) return false;
-  if (t.getUTCDay() === 0) return false; // closed Sundays
   const today = todayCentral();
   return ymd > today && ymd <= addDays(today, DAYS_AHEAD);
 }

@@ -296,7 +296,7 @@ input[type=radio]{accent-color:var(--gold)}
     </div>
     <div class="panel">
       <h3 class="sub">Hours</h3>
-      <p>Monday to Saturday<br>Appointments at 9:00 AM, 11:00 AM, 1:00 PM and 3:00 PM<br>Each job takes about 90 minutes<br>No deposit needed. Pay at your appointment.<br>Book at least 24 hours ahead.</p>
+      <p>Open 7 days a week<br>Appointments at 9:00 AM, 11:00 AM, 1:00 PM and 3:00 PM<br>Each job takes about 90 minutes<br>No deposit needed. Pay at your appointment.<br>Book at least 24 hours ahead.</p>
       <p class="tip-note">Tips are never expected, but always appreciated.</p>
     </div>
   </div>
@@ -305,7 +305,7 @@ input[type=radio]{accent-color:var(--gold)}
     <div class="bk-cal">
       <div class="cal-head"><button class="btn quiet" id="prev" type="button" aria-label="Previous month">&#8249; Prev</button><h3 id="month"></h3><button class="btn quiet" id="next" type="button" aria-label="Next month">Next &#8250;</button></div>
       <div class="grid" id="cal" aria-label="Choose a day"></div>
-      <div class="legend"><span><i class="lg-open"></i>Openings</span><span><i class="lg-full"></i>Fully booked</span><span>Closed Sundays</span></div>
+      <div class="legend"><span><i class="lg-open"></i>Openings</span><span><i class="lg-full"></i>Fully booked</span></div>
       <p class="note" id="bkNote">Loading open times&#8230;</p>
     </div>
     <div class="bk-side">
@@ -477,7 +477,7 @@ const $=id=>document.getElementById(id);
   const first=()=>{const d=fromYmd(S.today);d.setDate(d.getDate()+1);return d};
   const last=()=>{const d=fromYmd(S.today);d.setDate(d.getDate()+AHEAD);return d};
   const tooSoon=(s,t)=>S.cutoff&&`${s} ${t}`<S.cutoff;
-  const openDay=d=>d>=first()&&d<=last()&&d.getDay()!==0&&TIMES.some(t=>!tooSoon(ymd(d),t));
+  const openDay=d=>d>=first()&&d<=last()&&TIMES.some(t=>!tooSoon(ymd(d),t));
   const key=(d,t)=>`${d}_${t.replace(":","")}`;
   const openCount=s=>TIMES.filter(t=>!S.taken.has(key(s,t))&&!tooSoon(s,t)).length;
   function renderCal(){
@@ -572,7 +572,7 @@ const $=id=>document.getElementById(id);
     b.disabled=true;await call({action:"cancel",id:b.dataset.cancel});refresh();
   });
   $("owBlocked").addEventListener("click",async e=>{const b=e.target.closest("[data-unblock]");if(!b)return;const[date,time]=b.dataset.unblock.split("|");b.disabled=true;await call({action:"unblock",date,time});refresh()});
-  $("blockForm").addEventListener("submit",async e=>{e.preventDefault();const[st]=await call({action:"block",date:$("blDate").value,time:$("blTime").value});if(st!==200){alertless("That day can't be blocked. Pick a future day other than Sunday.")}refresh()});
+  $("blockForm").addEventListener("submit",async e=>{e.preventDefault();const[st]=await call({action:"block",date:$("blDate").value,time:$("blTime").value});if(st!==200){alertless("That day can't be blocked. Pick a future day.")}refresh()});
   function alertless(m){const p=document.createElement("p");p.className="err";p.textContent=m;$("blockForm").after(p);setTimeout(()=>p.remove(),5000)}
 })();
 </script>
