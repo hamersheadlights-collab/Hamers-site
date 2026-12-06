@@ -1,4 +1,4 @@
-import { store, json, TIMES, SERVICES, isBookableDay, isPastCutoff, slotKey, todayCentral } from "../lib/shared.mjs";
+import { store, json, timesFor, SERVICES, isBookableDay, isPastCutoff, slotKey, todayCentral } from "../lib/shared.mjs";
 import { createHash } from "node:crypto";
 
 // One device can book at most this many appointments a day, so a bot cannot fill the calendar.
@@ -23,7 +23,7 @@ export default async (req, context) => {
     vehicle: clean(body.vehicle, 100),
     notes: clean(body.notes, 500),
   };
-  if (!isBookableDay(b.date) || !TIMES.includes(b.time)) return json({ error: "bad_time" }, 400);
+  if (!isBookableDay(b.date) || !timesFor(b.date).includes(b.time)) return json({ error: "bad_time" }, 400);
   if (!isPastCutoff(b.date, b.time)) return json({ error: "too_soon" }, 400);
   if (!SERVICES[b.service]) return json({ error: "bad_service" }, 400);
   if (!b.name || !b.address || !b.vehicle) return json({ error: "missing" }, 400);

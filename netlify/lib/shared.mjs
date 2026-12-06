@@ -1,6 +1,15 @@
 import { getStore } from "@netlify/blobs";
 
-export const TIMES = ["09:00", "11:00", "13:00", "15:00", "17:00"];
+// Appointment start times by day of the week (0 = Sunday). Jobs take about 90 minutes.
+export const WEEKDAY_TIMES = ["17:00", "19:00"];          // Mon-Fri, 5-9 PM
+export const SATURDAY_TIMES = ["15:00", "17:00", "19:00"]; // Sat, 3-9 PM
+export const SUNDAY_TIMES = ["09:00", "11:00", "13:00", "15:00", "17:00", "19:00"]; // Sun, 9 AM-9 PM
+export const TIMES = [...new Set([...SUNDAY_TIMES, ...SATURDAY_TIMES, ...WEEKDAY_TIMES])].sort();
+export function timesFor(ymd) {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return dow === 0 ? SUNDAY_TIMES : dow === 6 ? SATURDAY_TIMES : WEEKDAY_TIMES;
+}
 export const SERVICES = {
   one: { label: "Car headlight, one", price: 35 },
   both: { label: "Car headlights, both", price: 60 },

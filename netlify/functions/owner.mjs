@@ -1,4 +1,4 @@
-import { store, json, TIMES, isBookableDay, slotKey, todayCentral } from "../lib/shared.mjs";
+import { store, json, TIMES, timesFor, isBookableDay, slotKey, todayCentral } from "../lib/shared.mjs";
 import { timingSafeEqual, createHash } from "node:crypto";
 
 const MAX_FAILS = 5, LOCK_MS = 15 * 60 * 1000;
@@ -35,7 +35,7 @@ export default async (req, context) => {
   }
   if (action === "block" || action === "unblock") {
     const date = String(body.date || "");
-    const times = body.time === "all" ? TIMES : [String(body.time || "")];
+    const times = body.time === "all" ? (isBookableDay(date) ? timesFor(date) : []) : [String(body.time || "")];
     if (!isBookableDay(date) || !times.every((t) => TIMES.includes(t))) return json({ error: "bad_time" }, 400);
     for (const t of times) {
       const k = slotKey(date, t);
