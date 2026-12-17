@@ -11,9 +11,9 @@ export function timesFor(ymd) {
   return dow === 0 ? SUNDAY_TIMES : dow === 6 ? SATURDAY_TIMES : WEEKDAY_TIMES;
 }
 export const SERVICES = {
-  one: { label: "Car headlight, one", price: 1 },
-  both: { label: "Car headlights, both", price: 1 },
-  semi: { label: "Truck headlights, both (pickups to semis)", price: 1 },
+  one: { label: "Car headlight, one", price: 35 },
+  both: { label: "Car headlights, both", price: 60 },
+  semi: { label: "Truck headlights, both (pickups to semis)", price: 75 },
 };
 export const DAYS_AHEAD = 60;
 
