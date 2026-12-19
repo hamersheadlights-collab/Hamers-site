@@ -1,4 +1,4 @@
-import { store, json, TIMES, timesFor, isBookableDay, slotKey, todayCentral } from "../lib/shared.mjs";
+import { store, json, TIMES, timesFor, isBookableDay, slotKey, todayCentral, addDays } from "../lib/shared.mjs";
 import { timingSafeEqual, createHash } from "node:crypto";
 
 const MAX_FAILS = 5, LOCK_MS = 15 * 60 * 1000;
@@ -34,18 +34,32 @@ export default async (req, context) => {
     return json({ ok: true });
   }
   if (action === "block" || action === "unblock") {
-    const date = String(body.date || "");
-    const times = body.time === "all" ? (isBookableDay(date) ? timesFor(date) : []) : [String(body.time || "")];
-    if (!isBookableDay(date) || !times.every((t) => TIMES.includes(t))) return json({ error: "bad_time" }, 400);
-    for (const t of times) {
-      const k = slotKey(date, t);
-      if (action === "block") await s.setJSON(k, { status: "blocked" }, { onlyIfNew: true });
-      else {
-        const cur = await s.get(k, { type: "json" });
-        if (cur && cur.status === "blocked") await s.delete(k);
+    // Block or unblock one day, or every day from date through endDate (up to 62 days).
+    const start = String(body.date || "");
+    const end = String(body.endDate || "") || start;
+    if (!isBookableDay(start) || end < start) return json({ error: "bad_time" }, 400);
+    const days = [];
+    for (let d = start; d <= end && days.length < 62; d = addDays(d, 1)) if (isBookableDay(d)) days.push(d);
+    if (!days.length) return json({ error: "bad_time" }, 400);
+    let skippedBooked = 0;
+    for (const date of days) {
+      const times = body.time === "all" || days.length > 1 ? timesFor(date) : [String(body.time || "")];
+      if (!times.every((t) => TIMES.includes(t))) return json({ error: "bad_time" }, 400);
+      for (const t of times) {
+        const k = slotKey(date, t);
+        if (action === "block") {
+          const r = await s.setJSON(k, { status: "blocked" }, { onlyIfNew: true });
+          if (!r.modified) {
+            const cur = await s.get(k, { type: "json" });
+            if (cur && cur.status === "booked") skippedBooked++;
+          }
+        } else {
+          const cur = await s.get(k, { type: "json" });
+          if (cur && cur.status === "blocked") await s.delete(k);
+        }
       }
     }
-    return json({ ok: true });
+    return json({ ok: true, days: days.length, skippedBooked });
   }
 
   // Default: list upcoming bookings and blocked times

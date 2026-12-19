@@ -406,7 +406,8 @@ input[type=radio]{accent-color:var(--gold)}
     <div id="owList"></div>
     <h3 class="sub">Block off time</h3>
     <form id="blockForm" class="block-form">
-      <div><label for="blDate">Day</label><input type="date" id="blDate" required></div>
+      <div><label for="blDate">From</label><input type="date" id="blDate" required></div>
+      <div><label for="blEnd">Through <span class="cap">(optional)</span></label><input type="date" id="blEnd"></div>
       <div><label for="blTime">Time</label><select id="blTime"><option value="all">Whole day</option><option value="09:00">9:00 AM</option><option value="11:00">11:00 AM</option><option value="13:00">1:00 PM</option><option value="15:00">3:00 PM</option><option value="17:00">5:00 PM</option><option value="19:00">7:00 PM</option></select></div>
       <button class="btn" type="submit">Block</button>
     </form>
@@ -561,7 +562,8 @@ const $=id=>document.getElementById(id);
       <div><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.address)}" target="_blank" rel="noopener">${esc(b.address)}</a></div>
       <div>${esc(b.vehicle)}</div>${b.notes?`<div class="cap">${esc(b.notes)}</div>`:""}
       <div class="appt-actions"><button class="btn quiet" type="button" data-cancel="${esc(b.id)}">Cancel appointment</button></div></div>`).join(""):`<p class="cap">No upcoming appointments.</p>`;
-    $("owBlocked").innerHTML=j.blocked.length?`<p class="cap">Blocked times</p>`+j.blocked.map(x=>`<div class="blocked-row"><span>${esc(day(x.date))}, ${t12(x.time)}</span><button class="btn quiet" type="button" data-unblock="${x.date}|${x.time}">Unblock</button></div>`).join(""):"";
+    const byDay={};j.blocked.forEach(x=>(byDay[x.date]=byDay[x.date]||[]).push(x.time));
+    $("owBlocked").innerHTML=j.blocked.length?`<p class="cap">Blocked time off</p>`+Object.keys(byDay).sort().map(d=>`<div class="blocked-row"><span>${esc(day(d))}: ${byDay[d].map(t12).join(", ")}</span><button class="btn quiet" type="button" data-unblock-day="${d}">Unblock day</button></div>`).join(""):"";
     return true;
   }
   $("pinForm").addEventListener("submit",async e=>{e.preventDefault();$("pinErr").hidden=true;pin=$("pin").value.trim();if(await refresh()){$("pinForm").hidden=true;$("ownerView").hidden=false;$("pin").value=""}});
@@ -572,8 +574,8 @@ const $=id=>document.getElementById(id);
     if(b.dataset.confirm!=="1"){b.dataset.confirm="1";b.textContent="Tap again to cancel";setTimeout(()=>{if(b.isConnected){b.dataset.confirm="";b.textContent="Cancel appointment"}},4000);return}
     b.disabled=true;await call({action:"cancel",id:b.dataset.cancel});refresh();
   });
-  $("owBlocked").addEventListener("click",async e=>{const b=e.target.closest("[data-unblock]");if(!b)return;const[date,time]=b.dataset.unblock.split("|");b.disabled=true;await call({action:"unblock",date,time});refresh()});
-  $("blockForm").addEventListener("submit",async e=>{e.preventDefault();const[st]=await call({action:"block",date:$("blDate").value,time:$("blTime").value});if(st!==200){alertless("That day can't be blocked. Pick a future day.")}refresh()});
+  $("owBlocked").addEventListener("click",async e=>{const b=e.target.closest("[data-unblock-day]");if(!b)return;b.disabled=true;await call({action:"unblock",date:b.dataset.unblockDay,time:"all"});refresh()});
+  $("blockForm").addEventListener("submit",async e=>{e.preventDefault();const end=$("blEnd").value;const[st,j]=await call({action:"block",date:$("blDate").value,endDate:end&&end!==$("blDate").value?end:"",time:end&&end!==$("blDate").value?"all":$("blTime").value});if(st!==200){alertless("Those days can't be blocked. Pick future days, with the end on or after the start.")}else{$("blEnd").value="";if(j.skippedBooked)alertless(`Blocked ${j.days} day${j.days>1?"s":""}. ${j.skippedBooked} existing appointment${j.skippedBooked>1?"s were":" was"} kept; cancel ${j.skippedBooked>1?"them":"it"} above if needed.`)}refresh()});
   function alertless(m){const p=document.createElement("p");p.className="err";p.textContent=m;$("blockForm").after(p);setTimeout(()=>p.remove(),5000)}
 })();
 </script>
